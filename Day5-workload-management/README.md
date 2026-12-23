@@ -3,7 +3,7 @@
 
 Kubernetes provides several built-in APIs for declarative management of your workloads and the components of those workloads.
 🚀The built-in APIs for managing workloads are:
-- ✔️Replication conlroller
+- ✔️Replication conlroller (Legacy)
 - ✔️Replica Set
 - ✔️Deployment
 - ✔️Daemonset
