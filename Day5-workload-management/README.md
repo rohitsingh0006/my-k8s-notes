@@ -184,7 +184,129 @@ kubectl get deploy
 kubectl get po
 ```
 
+## 🚀 Daemonset
+A DaemonSet ensures that one Pod runs on every eligible node in a Kubernetes cluster. Common use cases:
 
+Log collection (Fluentd, Filebeat)
+Node monitoring
+Networking agents
+
+Example:
+
+Suppose your Kubernetes cluster has 3 worker nodes. A DaemonSet will automatically create one Pod on each eligible node.
+
+If a fourth eligible node joins, Kubernetes automatically creates another Pod on that node.
+
+Create:
+
+daemonset.yaml
+```bash
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: my-daemonset
+spec:
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          ports:
+            - containerPort: 80
+```
+
+Apply and verify:
+```bash
+kubectl apply -f daemonset.yaml
+
+kubectl get daemonset
+
+kubectl get pods -o wide
+```
+Note: 
+* No replicas field is required.
+* Pod count depends on the number of eligible nodes.
+* Useful for node-level services.
+
+## 🚀 Statefulset
+
+A StatefulSet manages applications requiring stable Pod identity and persistent storage.
+
+Common use cases:
+
+MySQL
+PostgreSQL
+MongoDB
+Other stateful applications
+
+Unlike Deployments, StatefulSets maintain stable Pod identities even when Pods are recreated.
+
+Create:
+
+statefulset.yaml
+```bash
+apiVersion: v1
+kind: Service
+metadata:
+  name: nginx-headless
+spec:
+  clusterIP: None
+  selector:
+    app: nginx
+  ports:
+    - port: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: my-statefulset
+spec:
+  serviceName: nginx-headless
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:latest
+          volumeMounts:
+            - name: data
+              mountPath: /usr/share/nginx/html
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
+```
+Apply and verify:
+
+```bash
+kubectl apply -f statefulset.yaml
+
+kubectl get statefulset
+
+kubectl get pods
+
+kubectl get pvc
+```
+Each Pod receives its own PVC, provided suitable persistent storage is available.
+
+If my-statefulset-1 is deleted, Kubernetes recreates it with the same name and reuses its existing persistent storage.
 
 
 
