@@ -145,8 +145,10 @@ kubectl get po
 ## 🚀Deployment
 ✔️A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state. You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.
 
+Create:
 
-```yaml
+deployment.yaml
+```bash
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -236,14 +238,12 @@ Note:
 
 ## 🚀 Statefulset
 
-A StatefulSet manages applications requiring stable Pod identity and persistent storage.
+A StatefulSet runs a group of Pods, and maintains a sticky identity for each of those Pods. This is useful for managing applications that need persistent storage or a stable, unique network identity. Manages the deployment and scaling of a set of Pods, and provides guarantees about the ordering and uniqueness of these Pods.
 
 Common use cases:
-
-MySQL
-PostgreSQL
-MongoDB
-Other stateful applications
+* Databases like MySQL, PostgreSQL, etc.
+* Persistent storage
+* Other stateful applications
 
 Unlike Deployments, StatefulSets maintain stable Pod identities even when Pods are recreated.
 
@@ -251,62 +251,59 @@ Create:
 
 statefulset.yaml
 ```bash
-apiVersion: v1
-kind: Service
-metadata:
-  name: nginx-headless
-spec:
-  clusterIP: None
-  selector:
-    app: nginx
-  ports:
-    - port: 80
----
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: my-statefulset
+  labels:
+    app: headless
+  name: headless
 spec:
-  serviceName: nginx-headless
+  serviceName: headless-service
   replicas: 3
   selector:
     matchLabels:
-      app: nginx
+      app: headless
   template:
     metadata:
       labels:
-        app: nginx
+        app: headless
     spec:
       containers:
-        - name: nginx
-          image: nginx:latest
-          volumeMounts:
-            - name: data
-              mountPath: /usr/share/nginx/html
-  volumeClaimTemplates:
-    - metadata:
-        name: data
-      spec:
-        accessModes:
-          - ReadWriteOnce
-        resources:
-          requests:
-            storage: 1Gi
+      - image: nginx
+        name: nginx
 ```
+
+myheadless-svc.yaml
+```bash
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless-service
+spec:
+  clusterIP: None
+  selector:
+    app: headless
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+```
+
 Apply and verify:
 
 ```bash
-kubectl apply -f statefulset.yaml
-
-kubectl get statefulset
-
-kubectl get pods
-
-kubectl get pvc
+kubectl apply -f statefulset.yaml,myheadless-svc.yaml
+kubectl get sts,svc
+kubectl get pods -o wide
+kubectl exec -it pod-id-0 -- /bin/bash
+# cd /usr/share/nginx/html
+# echo "my sts-0" > index.html
+kubectl apply -f https://k8s.io/examples/admin/dns/dnsutils.yaml
+kubectl exec -it dnsutils -- /bin/sh
+# nslookup headless-service
+# nslookup headless-0.headless-service.default.svc.cluster.local
+# curl headless-0.headless-service.default.svc.cluster.local
 ```
-Each Pod receives its own PVC, provided suitable persistent storage is available.
-
-If my-statefulset-1 is deleted, Kubernetes recreates it with the same name and reuses its existing persistent storage.
 
 
 
