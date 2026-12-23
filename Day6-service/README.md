@@ -347,39 +347,99 @@ Here, database.example.com is an example hostname, not an actual database provid
 
 Create:
 
-externalname-service.yaml
+postgres.yaml
+```bash
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: postgres
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+
+          env:
+            - name: POSTGRES_DB
+              value: myappdb
+
+            - name: POSTGRES_USER
+              value: appuser
+
+            - name: POSTGRES_PASSWORD
+              value: labpassword123
+
+          ports:
+            - containerPort: 5432
+
+---
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: postgres-db
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: postgres
+
+  ports:
+    - port: 5432
+      targetPort: 5432
+```
+
+externalname.yaml
 ```bash
 apiVersion: v1
 kind: Service
 
 metadata:
-  name: external-database
+  name: mydatabase
 
 spec:
   type: ExternalName
 
-  externalName: database.example.com
+  externalName: postgres-db.default.svc.cluster.local
 ```
 
 How to deploy:
 ```bash
-kubectl apply -f externalname-service.yaml
+kubectl apply -f postgres.yaml,externalname.yaml
 ```
 
 how to check:
 ```bash
-kubectl get svc external-database
+kubectl get svc,deploy
 ```
 
 sample output:
 ```bash
-NAME                TYPE           CLUSTER-IP   EXTERNAL-IP
-external-database   ExternalName   <none>       database.example.com
+NAME                     TYPE           CLUSTER-IP     EXTERNAL-IP                             PORT(S)    AGE
+service/mydatabase       ExternalName   <none>         postgres-db.default.svc.cluster.local   <none>     23h
+service/postgres-db      ClusterIP      10.98.239.88   <none>                                  5432/TCP   23h
+
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/postgres           1/1     1            1           23h
 ```
 
 How to test DNS resolution
 ```bash
-kubectl run dns-test --image=busybox:1.36 --restart=Never --rm -it -- nslookup external-database
+kubectl run dns-test --image=busybox:1.36 --restart=Never --rm -it -- nslookup mydatabase
 ```
 
 Run this in the namespace containing the Service.
