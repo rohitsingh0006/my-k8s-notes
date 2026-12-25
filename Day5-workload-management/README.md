@@ -19,172 +19,83 @@ Kubernetes provides several built-in APIs for declarative management of your wor
 
 ✔️The Replication Controller can have an optional selector and spec, where we can provide the labels used in the pods which is used to label query over the pods that should match with the replica count. When the selector is not provided it will assume that the provided template labels will be used as the selector.
 
-Here is an example:
+Here is an example, create file 01-my-rc.yaml (see manifests folder)
 
+Now let's run and verify it:
 ```yaml
-apiVersion: v1
-kind: ReplicationController
-metadata:
-  name: rc-test
-  namespace: test-rc
-  labels:
-    type: replica-set
-    env: demo
-spec:
-  template:
-    metadata:
-      labels:
-        type: replica-set
-        env: demo
-    spec:
-      containers:
-      - name: nginx-container
-        image: nginx
-        ports:
-        - containerPort: 80
-  replicas: 3
+kubectl apply -f 01-my-rc.yaml
+kubectl get replicationcontroller
+kubectl get rc
+kubectl get po
+kubectl get rc,po
 ```
 
-Now let's run it:
-
-```bash
-kubectl apply -f test-rc.yaml
-```
-To check:
+-OR-
 ```bash
 kubectl get pods -o wide
 ```
 
 ## 🚀Replica-set
 ✔️Replica Sets are declared in the same way as Replication Controller **except that they have more options for the selectors**. The Selector is mandatory for Replica sets as match labels you can provide the pod labels to query the pods to match with the replica count.
+
+Here is an example, create file 02-my-rs-01.yaml (see manifests folder)
+
+☑️Now let's run and verify it:
 ```yaml
-apiVersion: apps/v1
-kind: ReplicaSet
-metadata:
-  name: rc-test
-  namespace: test-rs
-  labels:
-    type: replica-set
-    env: demo
-spec:
-  template:
-    metadata:
-      labels:
-        type: replica-set
-        env: demo
-    spec:
-      containers:
-      - name: nginx-container
-        image: nginx
-        ports:
-        - containerPort: 80
-  replicas: 3
-  selector:
-    matchLabels:
-      env: demo
-```
-
-☑️Now let's run it:
-```bash
-kubectl apply -f test-rs.yaml
-```
-
-To check:
-```bash
+kubectl apply -f 02-my-rs-01.yaml
 kubectl get replicaset
 ```
-\- OR -
+
+-OR-
 ```bash
-kubectl get rs
+kubectl get rs,po
 ```
-```bash
-kubectl get po
-```
-✔️another example of replicaset with match-expression
+
+✔️another example of replicaset with match-expression, create file 02-my-rs-02.yaml (see manifests folder)
+
+☑️Now let's run and verify it:
 ```yaml
-apiVersion: apps/v1
-kind: ReplicaSet
-metadata:
-  name: nginx-rs
-spec:
-  replicas: 3
-  selector:
-    matchExpressions:
-    - key: app
-      operator: In
-      values:
-      - nginx
-    - key: env
-      operator: NotIn
-      values:
-      - prod
-  template:
-    metadata:
-      labels:
-        app: nginx
-        env: dev
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        ports:
-        - containerPort: 80
+kubectl apply -f 02-my-rs-02.yaml
+kubectl get replicaset
 ```
-☑️Now let's run it:
+
+-OR-
 ```bash
-kubectl apply -f test-rs.yml
-```
-Check it:
-```bash
-kubectl get rs
-```
-```bash
-kubectl get po
+kubectl get rs,po
 ```
 
 ## 🚀Deployment
 ✔️A Deployment manages a set of Pods to run an application workload, usually one that doesn't maintain state. You describe a desired state in a Deployment, and the Deployment Controller changes the actual state to the desired state at a controlled rate.
 
-Create:
+Here is an example, create file 03-my-deploy.yaml (see manifests folder)
 
-deployment.yaml
+☑️Now let's run and verify it:
 ```bash
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: nginx-deploy
-  namespace: devops
-  labels:
-    env: demo
-spec:
-  template:
-    metadata:
-      name: nginx
-      namespace: devops
-      labels:
-        env: demo
-    spec:
-      containers:
-      - name: nginx
-        image: nginx
-        ports:
-        - containerPort: 80
-  replicas: 3
-  selector:
-    matchLabels:
-      env: demo
-```
-☑️Now let's run it:
-```bash
-kubectl apply -f deploy.yml
-```
-Check it:
-```bash
-kubectl get deploy
-```
-```bash
+kubectl apply -f 03-my-deploy.yaml
+kubectl get deploy,po
 kubectl get po
 ```
+
+☑️Now let's see how to scale in deployment:
+```bash
+kubectl set image deploy/mydeploy mynginx=nginx:1.29.0
+```
+To check if image has now changed run:
+```bash
+kubectl describe deploy/mydeploy
+```
+
+To check history:
+```bash
+kubectl rollout history deploy/mydeploy
+```
+
+To rollback and check history:
+```bash
+kubectl rollout undo deploy/mydeploy
+kubectl rollout history deploy/mydeploy
+```
+
 
 ## 🚀 Daemonset
 A DaemonSet ensures that one Pod runs on every eligible node in a Kubernetes cluster. Common use cases:
@@ -199,38 +110,16 @@ Suppose your Kubernetes cluster has 3 worker nodes. A DaemonSet will automatical
 
 If a fourth eligible node joins, Kubernetes automatically creates another Pod on that node.
 
-Create:
+Here is an example, create file 04-my-ds.yaml (see manifests folder)
 
-daemonset.yaml
+☑️Now let's run and verify it:
 ```bash
-apiVersion: apps/v1
-kind: DaemonSet
-metadata:
-  name: my-daemonset
-spec:
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-        - name: nginx
-          image: nginx:latest
-          ports:
-            - containerPort: 80
-```
-
-Apply and verify:
-```bash
-kubectl apply -f daemonset.yaml
-
+kubectl apply -f 04-my-ds.yaml
 kubectl get daemonset
-
+kubectl get ds,po
 kubectl get pods -o wide
 ```
+
 Note: 
 * No replicas field is required.
 * Pod count depends on the number of eligible nodes.
@@ -247,64 +136,38 @@ Common use cases:
 
 Unlike Deployments, StatefulSets maintain stable Pod identities even when Pods are recreated.
 
-Create:
+Here is an example, create files 05-my-sts-01.yaml 05-my-sts-headless-service-02.yaml (see manifests folder)
 
-statefulset.yaml
+☑️Now let's run and verify it:
 ```bash
-apiVersion: apps/v1
-kind: StatefulSet
-metadata:
-  labels:
-    app: headless
-  name: headless
-spec:
-  serviceName: headless-service
-  replicas: 3
-  selector:
-    matchLabels:
-      app: headless
-  template:
-    metadata:
-      labels:
-        app: headless
-    spec:
-      containers:
-      - image: nginx
-        name: nginx
-```
-
-myheadless-svc.yaml
-```bash
-apiVersion: v1
-kind: Service
-metadata:
-  name: headless-service
-spec:
-  clusterIP: None
-  selector:
-    app: headless
-  ports:
-  - name: http
-    port: 80
-    targetPort: 80
-```
-
-Apply and verify:
-
-```bash
-kubectl apply -f statefulset.yaml,myheadless-svc.yaml
-kubectl get sts,svc
-kubectl get pods -o wide
-kubectl exec -it pod-id-0 -- /bin/bash
-# cd /usr/share/nginx/html
-# echo "my sts-0" > index.html
+kubectl apply -f 05-my-sts-01.yaml,05-my-sts-headless-service-02.yaml
+kubectl get statefulset
+kubectl get sts,po,svc
 kubectl apply -f https://k8s.io/examples/admin/dns/dnsutils.yaml
-kubectl exec -it dnsutils -- /bin/sh
-# nslookup headless-service
-# nslookup headless-0.headless-service.default.svc.cluster.local
-# curl headless-0.headless-service.default.svc.cluster.local
+kubectl get po -o wide
+kubectl exec -it po/dnsutils -- /bin/sh
+/ # nslookup headless-service
+/ # nslookup headless-0.headless-service.default.svc.cluster.local
+/ # nslookup headless-1.headless-service.default.svc.cluster.local
+/ # nslookup headless-2.headless-service.default.svc.cluster.local
+/ # curl headless-2.headless-service.default.svc.cluster.local
+```
+✔️another example of replicaset with persistent volume and dynamic persistent volume claim
+create files 06-my-sts-pv-01.yaml,06-my-sts-02.yaml and 06-my-sts-externalname-svc-03.yaml (see manifests folder)
+
+☑️Apply and verify:
+```bash
+kubectl apply -f 06-my-sts-pv-01.yaml,06-my-sts-02.yaml,06-my-sts-externalname-svc-03.yaml
+kubectl get pv,pvc
+kubectl get svc
+kubectl apply -f https://k8s.io/examples/admin/dns/dnsutils.yaml
+kubectl exec -it pod/dnsutils -- /bin/sh
+/ # nslookup nginx-static-headless
+/ # nslookup my-static-statefulset-0.nginx-static-headless.default.svc.cluster.local
+/ # nslookup mydatabase
 ```
 
+Here if you delete any of the statefulset-pod it will be recreated with the same pvc having the same pv.
 
 
 
