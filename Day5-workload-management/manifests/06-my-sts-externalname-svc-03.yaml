@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: mydatabase
+
+spec:
+  type: ExternalName
+
+  externalName: my-static-statefulset-0.nginx-static-headless.default.svc.cluster.local

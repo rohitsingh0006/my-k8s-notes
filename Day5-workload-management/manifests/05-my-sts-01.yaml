@@ -1,0 +1,21 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app: headless
+  name: headless
+spec:
+  serviceName: headless-service
+  replicas: 3
+  selector:
+    matchLabels:
+      app: headless
+  template:
+    metadata:
+      labels:
+        app: headless
+    spec:
+      containers:
+      - image: nginx
+        imagePullPolicy: Always
+        name: nginx
