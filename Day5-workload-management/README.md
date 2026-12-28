@@ -98,17 +98,17 @@ kubectl rollout history deploy/mydeploy
 
 
 ## 🚀 Daemonset
-A DaemonSet ensures that one Pod runs on every eligible node in a Kubernetes cluster. Common use cases:
+A DaemonSet defines Pods that provide node-local facilities. These might be fundamental to the operation of your cluster, such as a networking helper tool, or be part of an add-on.
+A DaemonSet ensures that all (or some) Nodes run a copy of a Pod. As nodes are added to the cluster, Pods are added to them. As nodes are removed from the cluster, those Pods are garbage collected. Deleting a DaemonSet will clean up the Pods it created.
 
-Log collection (Fluentd, Filebeat)
-Node monitoring
-Networking agents
+Some typical uses of a DaemonSet are:
 
-Example:
+* running a cluster storage daemon on every node
+* running a logs collection daemon on every node
+* running a node monitoring daemon on every node
+In a simple case, one DaemonSet, covering all nodes, would be used for each type of daemon. A more complex setup might use multiple DaemonSets for a single type of daemon, but with different flags and/or different memory and cpu requests for different hardware types.
 
-Suppose your Kubernetes cluster has 3 worker nodes. A DaemonSet will automatically create one Pod on each eligible node.
-
-If a fourth eligible node joins, Kubernetes automatically creates another Pod on that node.
+some exapmles of ds-workloads are monitoring-agent, logging-agent, kube-proxy, weave-net, flannel, calico
 
 Here is an example, create file 04-my-ds.yaml (see manifests folder)
 
