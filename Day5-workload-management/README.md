@@ -106,6 +106,7 @@ Some typical uses of a DaemonSet are:
 * running a cluster storage daemon on every node
 * running a logs collection daemon on every node
 * running a node monitoring daemon on every node
+
 In a simple case, one DaemonSet, covering all nodes, would be used for each type of daemon. A more complex setup might use multiple DaemonSets for a single type of daemon, but with different flags and/or different memory and cpu requests for different hardware types.
 
 some exapmles of ds-workloads are monitoring-agent, logging-agent, kube-proxy, weave-net, flannel, calico
